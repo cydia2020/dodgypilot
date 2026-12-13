@@ -8,6 +8,7 @@ from openpilot.cereal import log, messaging
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
+from openpilot.selfdrive.ui.vehicle_audio import prius_vehicle_alert, supports_toyota_vehicle_audio
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
@@ -160,6 +161,16 @@ class Soundd:
       self.current_sound = new_alert
       self.current_sound_frame = 0
 
+  def use_vehicle_audio(self, sm):
+    # This checks the live request, not physical playback acknowledgement.
+    return (self.prefer_vehicle_alerts and
+            sm.recv_frame['carParams'] > 0 and sm.valid['carParams'] and
+            supports_toyota_vehicle_audio(sm['carParams']) and
+            sm.all_checks(['selfdriveState', 'carState', 'carControl']) and
+            sm['carState'].canValid and not sm['carState'].canTimeout and
+            sm['carControl'].hudControl.enableVehicleBuzzer and
+            sm['carControl'].hudControl.audibleAlert == prius_vehicle_alert(sm['selfdriveState']))
+
   def get_audible_alert(self, sm):
     # The independent watchdog must be audible even if controlsd cannot
     # publish a request to the vehicle. Preserve upstream timeout duration.
@@ -172,7 +183,7 @@ class Soundd:
       self.update_alert(AudibleAlert.none)
       self.selfdrive_timeout_alert = False
       return
-    muted = self.prefer_vehicle_alerts
+    muted = self.use_vehicle_audio(sm)
     changed = muted != self.vehicle_alert_muted
     self.vehicle_alert_muted = muted
     if sm.updated['selfdriveState'] or (changed and sm.all_checks(['selfdriveState'])):
