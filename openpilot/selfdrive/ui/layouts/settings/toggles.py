@@ -18,8 +18,8 @@ DESCRIPTIONS = {
   ),
   "DisengageOnAccelerator": tr_noop("When enabled, pressing the accelerator pedal will disengage openpilot."),
   "LongitudinalPersonality": tr_noop(
-    "In aggressive mode, openpilot will follow lead cars closer and more confidently accelerate towards the max speed. " +
-    "Relaxed lets the driving model decide your speed, regardless of max speed. Relaxed is recommended. " +
+    "Standard is recommended. Aggressive follows closer, with firmer gas and braking. " +
+    "Relaxed follows at the same distance as Standard, with gentler acceleration. " +
     "On supported cars, you can cycle through these personalities with your steering wheel distance button."
   ),
   "IsLdwEnabled": tr_noop(
@@ -139,7 +139,7 @@ class TogglesLayout(Widget):
       icon="speed_limit.png"
     )
 
-    self._toggles = {}
+    self._toggles: dict[str, ListItem] = {}
     self._initial_cruise_speed = ListItem(
       title=lambda: tr("Initial Max Speed"),
       description=lambda: tr("Max speed when engaging openpilot. If you are already driving faster, your current speed is used. " +
